@@ -1,0 +1,13 @@
+# ゲーム本体・生成物は配布しない
+*.exe
+*.iso
+*.xex
+default.xex
+ai.pac
+AI.PAC
+savegame.txt
+*.log
+*.tsv
+generated/
+build/
+rrxx_data/
