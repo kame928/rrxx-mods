@@ -63,12 +63,8 @@ A switcher tool lets you choose 0 = standard AI / 1 = spectator AI /
 
 ### Japanese localization
 
-- Japanese voices (Japanese audio only, keeping the English menus, is also possible)
-- Japanese menus (some English text remains)
-- Voice switcher tool (1 = Japanese / 2 = English)
-
-Note: the Japanese voice/menu data itself is game assets, so it is not
-distributed. Only the switcher tools and instructions are published.
+Japanese voices and menus, kept separate from the other mods.
+See [mods/japanese/](mods/japanese/) for details and tools.
 
 ### H-gauge adjustments
 
