@@ -1,105 +1,127 @@
 # RRXX Mods
 
-[最新版 MoveSet のソースと適用手順](mods/moveset/) · CPUの未使用技優先、自由視点、手前ロープの透明化に対応。
+[Latest MoveSet source and how to apply it](mods/moveset/) · Unused-move priority for the CPU, free camera, and front-rope transparency.
 
-Xbox 360版『Rumble Roses XX』をWindows PCで動作させる非公式プロジェクト
-[Rumble Roses XX Recomp](https://github.com/JesusTaylo/rumble-roses-xx-recomp)
-向けに作ったMOD・ツールのまとめです。
+A collection of mods and tools for
+[Rumble Roses XX Recomp](https://github.com/JesusTaylo/rumble-roses-xx-recomp),
+an unofficial project that runs the Xbox 360 version of *Rumble Roses XX*
+on Windows PC.
 
-> このリポジトリにはゲーム本体のデータは含まれていません。
-> 動作には、所有しているXbox 360版『Rumble Roses XX』のISOから
-> 自分で用意したゲームデータが必要です。
+> This repository does not contain any game data.
+> To run it, you need game data you prepared yourself from your own
+> Xbox 360 copy of *Rumble Roses XX* (ISO).
 
-> **公開準備中です。** 各MODを自分のビルドへ適用できる
-> パッチ／スクリプトと手順を順次追加しています。
+> **Work in progress.** Patches/scripts that let you apply each mod to
+> your own build, along with instructions, are being added over time.
 
-## MOD一覧
+## Mod list
 
-### 自由視点カメラ Ver.9
+### Free camera Ver.9
 
-試合中にカメラを自由に動かせるMODです。
+A mod that lets you move the camera freely during a match.
 
-| 操作 | キー / コントローラー |
+| Action | Key / controller |
 | --- | --- |
-| 自由視点 ON / OFF | `F6` |
-| カメラリセット | `F7` |
-| 前進 / 後退 | `I` / `K`、十字キー ↑ / ↓ |
-| 左右回転 | `F` / `H` |
-| 上下回転 | `T` / `G` |
-| 上昇 / 下降 | ↑ / ↓ |
-| 左右移動 | ← / → |
-| 高速移動 | `Shift`（初期値 3倍） |
-| 低速移動 | `Ctrl`（初期値 0.5倍） |
-| 移動 / 回転 | 左スティック / 右スティック |
+| Free camera ON / OFF | `F6` |
+| Reset camera | `F7` |
+| Forward / back | `I` / `K`, D-pad up / down |
+| Turn left / right | `F` / `H` |
+| Tilt up / down | `T` / `G` |
+| Rise / fall | Arrow up / down |
+| Move left / right | Arrow left / right |
+| Fast move | `Shift` (default 3x) |
+| Slow move | `Ctrl` (default 0.5x) |
+| Move / rotate | Left stick / right stick |
 
-ON時は1040Hz、OFF時は520Hzのビープ音が鳴ります。
-起動は `tools/RRXX-JP-Camera.cmd` から行います
-（現在のランチャーは `C:\rrxx\...` の固定パスを参照するため、
-環境に合わせて書き換えてください）。
+A beep sounds at 1040 Hz when turning on and 520 Hz when turning off.
+Launch it with `tools/RRXX-JP-Camera.cmd`
+(the current launcher references fixed `C:\rrxx\...` paths,
+so edit it to match your environment).
 
-※ `rrxx-camera9.exe` 本体は配布しません。これは自分のISOから
-生成したゲーム本体の改変ビルドであり、上流プロジェクトも
-「再コンパイルしたゲームのexeは配布しない」と明記しています。
-代わりに、自分のビルドへ適用できるパッチ／スクリプトと手順を
-公開する形にします。
+Note: `rrxx-camera9.exe` itself is not distributed. It is a modified
+build of the game generated from my own ISO, and the upstream project
+also states clearly that the recompiled game exe is not distributed.
+Instead, this repo publishes patches/scripts and instructions that you
+can apply to your own build.
 
-### 観戦用CPU AI
+### Spectator CPU AI
 
-CPU対CPUの観戦を面白くするためのAI調整です。
+AI adjustments to make CPU-vs-CPU spectator matches more interesting.
 
-- 技選択の偏りを減らし、使われにくい技も選ばれるように調整
-- 無意味なリング上の往復ダッシュを抑制
-- 同じ攻撃の連発を抑制（45秒以内に同じ技を選んだら別技を優先）
-- 相手がピヨピヨ状態のときのアピール・待機を抑制し、追撃を優先
-- 投げ技・絞め技・寝技の頻度とバリエーションを強化
-- 棒立ち対策（進まない場合は接近・追撃へ切り替え）
-- 必殺技ゲージがたまっているときの必殺技選択率を調整
-  （MoveSet 版では通常時33％、リーサル使用可能時85％、Hムーブ使用可能時50％）
+- Reduces bias in move selection so rarely used moves get picked too
+- Suppresses pointless back-and-forth dashing around the ring
+- Suppresses repeated use of the same attack
+  (if the same move is chosen again within 45 seconds, another move is preferred)
+- Suppresses taunting/waiting while the opponent is stunned, preferring follow-ups
+- Strengthens the frequency and variety of throws, submissions, and ground moves
+- Anti-idle behavior (if nothing is progressing, switches to approaching/attacking)
+- Adjusts the special-move selection rate when the special gauge is full
+  (33% normally, 85% for lethal, 50% when an H-move is available)
 
-切り替えツールで 0=標準AI / 1=観戦用AI / 2=観戦用AI＋ダッシュ抑制
-を選べます。
+A switcher tool lets you choose 0 = standard AI / 1 = spectator AI /
+2 = spectator AI + dash suppression.
 
-### 日本語化
+### Japanese localization
 
-- 日本語ボイス（英語メニューのまま音声だけ日本語化も可能）
-- メニュー日本語化（一部英語表記が残ります）
-- 音声切り替えツール（1=日本語 / 2=英語）
+- Japanese voices (Japanese audio only, keeping the English menus, is also possible)
+- Japanese menus (some English text remains)
+- Voice switcher tool (1 = Japanese / 2 = English)
 
-※日本語音声・メニューのデータ自体はゲーム資産のため配布していません。
-切り替えツールと手順のみを公開します。
+Note: the Japanese voice/menu data itself is game assets, so it is not
+distributed. Only the switcher tools and instructions are published.
 
-### Hゲージ調整
+### H-gauge adjustments
 
-- Hムーブ用ゲージの倍率を1～5倍で切り替え可能
-- 通常攻撃（打撃・ダッシュ攻撃・投げ・関節／絞め等）でも
-  ゲージがたまるよう調整
+- H-move gauge multiplier switchable from 1x to 5x
+- Adjusted so the gauge also builds from normal attacks
+  (strikes, dash attacks, throws, joint/submission moves, etc.)
 
-### その他
+### MatchRate build
 
-- VSync強制有効化によるゲーム速度の正常化（約53～59 FPS）
-- Disc Read Error対策
+The latest build on top of MoveSet. See [mods/matchrate/](mods/matchrate/)
+for source and build instructions.
 
-## 動作環境
+- Match speed control: `Page Down` slower / `End` normal / `Page Up` faster,
+  in 5% steps
+- `F5` + digit presets: `1 2 3 4 5 6 7 8 9 0` =
+  25 / 50 / 75 / 90 / 100 / 110 / 125 / 150 / 175 / 200%
+- `F6` hides the Skyscraper floor below the ring
+- Pin delay 20/10/5
 
-- Windows 10 / 11（64bit）
-- DirectX 12対応GPU
-- 上流プロジェクト [JesusTaylo/rumble-roses-xx-recomp](https://github.com/JesusTaylo/rumble-roses-xx-recomp) の導入済み環境
-- Xbox互換パッド推奨
+Launch it with `tools/RRXX-matchrate.cmd`
+(the launcher references fixed `C:\rrxx\...` paths and the Japanese
+game data folder, so edit it to match your environment).
+As with the other builds, the exe itself is not distributed; build it
+from your own MoveSet build and SDK checkout using the scripts in
+[mods/matchrate/](mods/matchrate/).
 
-## 注意
+### Other
 
-- 非公式のファンプロジェクトです。ゲーム本編の権利者とは関係ありません。
-- ゲームデータ、ISO、改変済みゲーム資産（`ai.pac`等）、
-  日本語音声・メニューデータ、セーブデータは配布していません。
-- 上流プロジェクトはアルファ版のため、不具合が残っている場合があります。
-- 手前ロープの透明化は MoveSet 版に含まれます。
+- Forced VSync to normalize game speed (about 53–59 FPS)
+- Disc Read Error countermeasures
+- Front-rope transparency is included in MoveSet
 
-## ライセンス
+## Requirements
 
-このリポジトリの自作コード・スクリプトは
-[BSD 3-Clause License](LICENSE) です。
-ゲーム本体およびゲーム資産はライセンスの対象外です。
+- Windows 10 / 11 (64-bit)
+- DirectX 12 capable GPU
+- A working install of the upstream project
+  [JesusTaylo/rumble-roses-xx-recomp](https://github.com/JesusTaylo/rumble-roses-xx-recomp)
+- Xbox-compatible controller recommended
 
-## 謝辞
+## Notes
+
+- This is an unofficial fan project, unrelated to the game's rights holders.
+- Game data, ISOs, modified game assets (`ai.pac`, etc.),
+  Japanese voice/menu data, and save data are not distributed.
+- The upstream project is in alpha, so bugs may remain.
+
+## License
+
+The original code and scripts in this repository are under the
+[BSD 3-Clause License](LICENSE).
+The game itself and its assets are not covered by this license.
+
+## Credits
 
 - [JesusTaylo/rumble-roses-xx-recomp](https://github.com/JesusTaylo/rumble-roses-xx-recomp)

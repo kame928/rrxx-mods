@@ -1,80 +1,85 @@
-# パッチ／スクリプトの作り方
+# How to make patches/scripts
 
-このリポジトリでは、ゲーム本体（exe、ISO、ゲームデータ、改変済み
-`ai.pac`、日本語音声・メニューデータ、セーブデータ）は配布しません。
-代わりに、**各自が自分のISOから生成したビルドや自分のゲームデータに
-適用できるパッチ／スクリプト**を公開します。
+This repository does not distribute the game itself (exe, ISO, game data,
+modified `ai.pac`, Japanese voice/menu data, or save data).
+Instead, it publishes **patches/scripts that anyone can apply to a build
+generated from their own ISO or to their own game data**.
 
-## 考え方
+## The idea
 
-配布するのは「完成品」ではなく「変更の手順」です。
+What gets distributed is not the "finished product" but the
+"procedure for making the change".
 
-| MODの種類 | 公開する形 |
+| Kind of mod | Form published |
 | --- | --- |
-| 設定・切り替えツール（.cmd等） | そのままスクリプトとして公開 |
-| ソースコード（`src/`等）への改変 | 上流との差分（`.patch`）を公開 |
-| 生成コード（`generated/`）への改変 | 生成後に同じ変更を当てるスクリプトを公開 |
-| ゲームデータ（`ai.pac`等）への改変 | 自分のデータを読んで書き換えるスクリプトを公開 |
-| 日本語化データ | 自分のデータからコピー／切り替えるスクリプトと手順を公開 |
+| Settings/switcher tools (.cmd etc.) | Published as scripts as-is |
+| Changes to source code (`src/` etc.) | The diff against upstream (`.patch`) |
+| Changes to generated code (`generated/`) | A script that applies the same change after generation |
+| Changes to game data (`ai.pac` etc.) | A script that reads and rewrites your own data |
+| Japanese localization data | Scripts/instructions to copy/switch from your own data |
 
-## 1. スクリプト型（いちばん簡単）
+## 1. Script type (the easiest)
 
-`tools/RRXX-Camera-Speed.cmd` のような `.cmd` / `.ps1` / `.py` は、
-そのまま公開できます。ポイントは次のとおりです。
+`.cmd` / `.ps1` / `.py` files like `tools/RRXX-Camera-Speed.cmd`
+can be published as-is. The key points are:
 
-- 対象ファイルの場所を明記する（例：`C:\rrxx\camera-speed.txt`）
-- 変更前にバックアップを作る
-- 元に戻す方法（復元）を用意する
-- 対象が見つからない／想定と違う場合は、書き換えずにエラーで止まる
+- State where the target file lives (e.g. `C:\rrxx\camera-speed.txt`)
+- Make a backup before changing anything
+- Provide a way to undo it (restore)
+- If the target is missing or not as expected, stop with an error
+  without rewriting anything
 
-## 2. ソース差分型（`.patch`）
+## 2. Source diff type (`.patch`)
 
-上流リポジトリのソースを改変している場合は、差分だけを切り出します。
+If you modified the upstream repository's source, extract only the diff.
 
 ```powershell
 cd C:\rrxx\rrxx-recomp
-git status          # 変更したファイルを確認
+git status          # check which files changed
 git diff -- src/ > rrxx-mods.patch
 ```
 
-使う側は、自分のクローンに差分を当ててからビルドします。
+Users apply the diff to their own clone, then build.
 
 ```powershell
 git apply rrxx-mods.patch
 ```
 
-注意：`generated/`（自分のISOから生成されたコード）の差分は
-ゲームコードそのものを含むため、そのまま公開しません。
-生成コードへの改変は、次のスクリプト型にします。
+Note: diffs of `generated/` (code generated from your own ISO) contain
+the game code itself, so they are not published as-is.
+Changes to generated code use the script type below instead.
 
-## 3. 生成コード／データ書き換え型
+## 3. Generated-code / data rewriting type
 
-「対象ファイルの中の、特定のパターンを、別の値に書き換える」
-スクリプトを書きます。最低限、次の4点を守ります。
+Write a script that "rewrites a specific pattern inside the target file
+to a different value". At minimum, follow these four points.
 
-1. **対象の確認**：ファイルサイズやハッシュ、書き換え前の値を
-   チェックし、想定と違えば何もせず止まる
-2. **バックアップ**：初回適用時に元ファイルをコピーして残す
-3. **冪等性**：2回実行しても壊れない（適用済みならその旨を表示）
-4. **復元**：バックアップから戻すモードを用意する
+1. **Check the target**: verify the file size, hash, and the value
+   before rewriting; if it is not as expected, stop without doing anything
+2. **Backup**: on first application, keep a copy of the original file
+3. **Idempotency**: running it twice must not break anything
+   (if already applied, say so)
+4. **Restore**: provide a mode that restores from the backup
 
-例（考え方だけ）：
+Example (idea only):
 
 ```python
 data = open(target, "rb").read()
-assert data[offset:offset+4] == expected_before  # 想定と違えば止まる
-# バックアップを取ってから書き換える
+assert data[offset:offset+4] == expected_before  # stop if not as expected
+# take a backup, then rewrite
 ```
 
-オフセット直書きは、ビルドやデータの版が変わるとずれることがあります。
-可能なら、目印になるバイト列（パターン）を検索して位置を特定します。
+Hardcoded offsets can shift when the build or data version changes.
+Where possible, locate the position by searching for a marker byte
+sequence (pattern).
 
-## 公開前チェック
+## Pre-publication checklist
 
-- [ ] exe / ISO / ゲームデータ / セーブが含まれていない
-- [ ] 個人のパスやユーザー名が入っていない
-      （`C:\Users\<名前>\...` など。`C:\rrxx\...` のような
-      上流の推奨パスは可）
-- [ ] バックアップと復元方法がある
-- [ ] 対象が想定と違うときに止まる
-- [ ] READMEに使い方と前提（上流の導入済み環境など）を書いた
+- [ ] No exe / ISO / game data / saves included
+- [ ] No personal paths or usernames
+      (e.g. `C:\Users\<name>\...`. Upstream-recommended paths such as
+      `C:\rrxx\...` are OK)
+- [ ] Backup and restore method included
+- [ ] Stops when the target is not as expected
+- [ ] README explains usage and prerequisites
+      (such as a working upstream install)
