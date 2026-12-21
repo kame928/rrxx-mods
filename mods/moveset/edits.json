@@ -1,0 +1,515 @@
+{
+  "generated/default/rrxx_recomp.11.cpp": [
+    [
+      "dd2c3c09805ac8621361861d06a5b67dbb7333b04bd2697bd0a3182608737f35",
+      "dd29de6237e251d086bca4bef16d5edffbf31f56599055fcf44478a68762fd5e",
+      [
+        [
+          1,
+          0,
+          "#include \"f6cam.h\"\n"
+        ],
+        [
+          9889,
+          1,
+          "\t{\n const unsigned obj=ctx.r31.u32;\n rc::apply(obj,[&](unsigned off){PPCRegister v{};v.u32=REX_LOAD_U32(obj+off);return v.f32;},\n [&](unsigned off,float x){PPCRegister v{};v.f32=x;REX_STORE_U32(obj+off,v.u32);});\n }\n // addi r30,r31,416\n"
+        ]
+      ]
+    ]
+  ],
+  "generated/default/rrxx_recomp.19.cpp": [
+    [
+      "3c7cf246058784c7b58132545460d0268c8ea777e19c3de6c19c2fc29ac5b747",
+      "cd77f3e7fc1cedea692863ed6f8fea5978654db6eb0d30eecf9d315cdcd96f95",
+      [
+        [
+          0,
+          0,
+          "#include \"moveset.h\"\n#include \"randomstart.h\"\ninline unsigned rr_rate(bool lethal,bool hmove){return lethal?85u:hmove?50u:33u;}\ninline unsigned rr_special(unsigned cmd,int bars,unsigned blocked,unsigned roll,unsigned n,unsigned col,const unsigned char* rows,unsigned chance,unsigned rate){\n if(bars<1||blocked||roll>=100||n>64||col>=3||cmd>=0x5a00||!cmd)return cmd;\n unsigned total=0;\n for(unsigned i=0;i<n;i++){\n  auto p=rows+i*6;\n  if(p[0]==90&&p[2+col]<=100)total+=p[2+col];\n }\n if(!total||total>100||chance>=rate)return cmd;\n unsigned pick=(roll*71+9)%total;\n for(unsigned i=0;i<n;i++){\n  auto p=rows+i*6;\n  if(p[0]!=90||p[2+col]>100)continue;\n  if(pick<p[2+col])return 0x5a00|p[1];\n  pick-=p[2+col];\n }\n return cmd;\n}\n"
+        ],
+        [
+          3,
+          0,
+          "struct RRReady {\n unsigned actor=0; long long last=-5000; int bars=-1;\n};\ninline unsigned rr_ready(RRReady& s,unsigned actor,int bars,unsigned me,unsigned gap,unsigned foe,unsigned cmd,long long now,unsigned chance,unsigned rate){\n if(s.actor!=actor)s=RRReady{actor};\n if(bars<1||bars>10||me!=0x103||(gap>>8)!=3||((foe>>8)!=1&&foe!=0x800))return cmd;\n if((cmd>>8)==90){s.last=now;return cmd;}\n if(cmd>=0x5a00||now-s.last<1600)return cmd;\n s.last=now;\n return chance<rate?0x5a01:cmd;\n}\n\nstatic thread_local RRReady rr_ready_slots[16]{};\nstatic void rr_ready_log(unsigned actor,int prev,int bars,unsigned me,unsigned gap,unsigned foe,unsigned prior,unsigned cmd){\n static auto* f=std::fopen(\"../../logs/special_ready.tsv\",\"w\");\n if(f){std::fprintf(f,\"%lld\\t%x\\t%d\\t%d\\t%04x\\t%04x\\t%04x\\t%04x\\t%04x\\n\",rr_elapsed(),actor,prev,bars,me,gap,foe,prior,cmd);std::fflush(f);}\n}\n"
+        ],
+        [
+          2083,
+          0,
+          "DECLARE_REX_FUNC(sub_821AA0B8);\n"
+        ],
+        [
+          2084,
+          0,
+          " static thread_local unsigned seed33=0x6a09e667u;\n seed33^=seed33<<13;seed33^=seed33>>17;seed33^=seed33<<5;\n const unsigned chance33=seed33%100u;\n"
+        ],
+        [
+          2104,
+          1,
+          "\tunsigned rateLH=33;\n if(ctx.r25.u32){\n  const unsigned fighterLH=REX_LOAD_U32(ctx.r25.u32+16);\n  if(fighterLH && fighterLH<0xffff0000u && int(REX_LOAD_U32(fighterLH+748))>0 && REX_LOAD_U32(fighterLH+1112)){\n   auto probe=ctx;\n   probe.r3.u64=fighterLH;\n   sub_821AB2D8(probe,base);\n   const bool hmove=probe.r3.u32!=0;\n   auto check=ctx;\n   check.r3.u64=fighterLH;\n   sub_821AA0B8(check,base);\n   const bool lethal=check.r3.u32!=0;\n   rateLH=rr_rate(lethal,hmove);\n  }\n }\n // mr r26,r21\n"
+        ],
+        [
+          2737,
+          1,
+          "\tctx.r28.u64 = REX_LOAD_U32(ctx.r1.u32 + 88);\n\tctx.r28.u64 = rrstart::choose(ctx.r28.u32,REX_LOAD_U32(0x8271fd0cu),19);\n"
+        ],
+        [
+          2903,
+          1,
+          "\t{\n   const unsigned owner=ctx.r25.u32;\n   if(owner && ctx.r3.u32){\n    const unsigned state=REX_LOAD_U32(owner+20);\n    if(state && state<0xffff0000u){\n     const unsigned at=state+34876;\n     const unsigned me=REX_LOAD_U16(at+2), gap=REX_LOAD_U16(at+4), foe=REX_LOAD_U16(at+6);\n     unsigned old=REX_LOAD_U16(ctx.r3.u32), chosen=(old>>8)==90?old:rr_follow(me,gap,foe,old,ctx.r28.u32);\n     if(true) chosen=rr_rebound(me,gap,foe,chosen,ctx.r28.u32);\n     chosen=rr_stall(owner,me,gap,foe,chosen,rr_elapsed());\n     const unsigned fighterNow=REX_LOAD_U32(owner+16);\n     if(fighterNow && fighterNow<0xffff0000u){\n      const int barsNow=(int)REX_LOAD_U32(fighterNow+748);\n      auto& slots=rr_ready_slots;\n      RRReady* slot=&slots[0];\n      for(auto& x:slots){if(x.actor==owner){slot=&x;break;}if(!x.actor||x.last<slot->last)slot=&x;}\n      const unsigned prior=chosen;\n      if(rateLH==85&&chance33<85&&chosen&&chosen<0x5a00&&barsNow>=1&&me==0x103&&(gap>>8)==3) chosen=0x5a01;\n      else chosen=rr_ready(*slot,owner,barsNow,me,gap,foe,chosen,rr_elapsed(),chance33,rateLH);\n      if(slot->bars!=barsNow||prior!=chosen||(chosen>>8)==90){\n       rr_ready_log(owner,slot->bars,barsNow,me,gap,foe,prior,chosen);\n       slot->bars=barsNow;\n      }\n     }\n     repertoire::commit(REX_LOAD_U32(owner+16),REX_LOAD_U32(0x8271fd0c),chosen);\n     if(old!=chosen) REX_STORE_U16(ctx.r3.u32,chosen);\n     if(foe!=0x100 || old!=chosen)rr_state(owner,me,gap,foe,old,chosen);\n     rr_record(\"820A38C0\",owner,ctx.r28.u32,chosen);\n    }\n   }\n  }\n  // addi r1,r1,256\n"
+        ],
+        [
+          2919,
+          3,
+          "\t\n\t{\n unsigned n=ctx.r30.u32,col=ctx.r3.u32+3u,owner=ctx.r25.u32;\n if(n&&n<=64&&col<3&&ctx.r8.u32<n*6&&ctx.r4.u32<0xffffffffu-n*6){\n  unsigned state=REX_LOAD_U32(owner+20);\n  if(state&&state<0xffff0000u){\n   unsigned at=state+34876;\n   unsigned char rows[384];\n   for(unsigned j=0;j<n*6;j++)rows[j]=REX_LOAD_U8(ctx.r4.u32+j);\n   unsigned old=ctx.r7.u16;\n   const unsigned fighter=REX_LOAD_U32(owner+16);\n   const int bars=(int)REX_LOAD_U32(fighter+748);\n   unsigned promoted=rr_special(old,bars,ctx.r27.u32,ctx.r28.u32,n,col,rows,chance33,rateLH);\n   if(bars>=1){\n    unsigned weight=0;\n    for(unsigned k=0;k<n;k++)if(rows[6*k]==90)weight+=rows[6*k+2+col];\n    if(weight){\n     static auto* trace=std::fopen(\"../../logs/special_lh.tsv\",\"w\");\n     if(trace){std::fprintf(trace,\"%lld\\t%x\\t%d\\t%u\\t%u\\t%04x\\t%04x\\t%u\\n\",rr_elapsed(),owner,bars,ctx.r27.u32,weight,old,promoted,rateLH);std::fflush(trace);}\n    }\n   }\n   if(promoted!=old)rr_record(\"special_boost\",owner,bars,promoted);\n   if(promoted!=old)ctx.r7.u64=promoted;\n   else    ctx.r7.u64=rr_grapple(owner,old,REX_LOAD_U16(at+2),REX_LOAD_U16(at+4),REX_LOAD_U16(at+6),ctx.r28.u32,n,col,rows,rr_elapsed());\n   if(promoted==old)ctx.r7.u64=repertoire::pick(fighter,REX_LOAD_U32(0x8271fd0c),ctx.r7.u32,n,col,rows,false);\n   if(promoted==old&&ctx.r7.u32!=old)rr_record(\"before_grapple\",owner,ctx.r28.u32,old);\n  }\n }\n }\n // sth r7,0(r6)\n"
+        ],
+        [
+          2927,
+          1,
+          "\t{\n   const unsigned owner=ctx.r25.u32;\n   if(owner && ctx.r3.u32){\n    const unsigned state=REX_LOAD_U32(owner+20);\n    if(state && state<0xffff0000u){\n     const unsigned at=state+34876;\n     const unsigned me=REX_LOAD_U16(at+2), gap=REX_LOAD_U16(at+4), foe=REX_LOAD_U16(at+6);\n     unsigned old=REX_LOAD_U16(ctx.r3.u32), chosen=(old>>8)==90?old:rr_follow(me,gap,foe,old,ctx.r28.u32);\n     if(old!=0) chosen=rr_rebound(me,gap,foe,chosen,ctx.r28.u32);\n     chosen=rr_stall(owner,me,gap,foe,chosen,rr_elapsed());\n     const unsigned fighterNow=REX_LOAD_U32(owner+16);\n     if(fighterNow && fighterNow<0xffff0000u){\n      const int barsNow=(int)REX_LOAD_U32(fighterNow+748);\n      auto& slots=rr_ready_slots;\n      RRReady* slot=&slots[0];\n      for(auto& x:slots){if(x.actor==owner){slot=&x;break;}if(!x.actor||x.last<slot->last)slot=&x;}\n      const unsigned prior=chosen;\n      if(rateLH==85&&chance33<85&&chosen&&chosen<0x5a00&&barsNow>=1&&me==0x103&&(gap>>8)==3) chosen=0x5a01;\n      else chosen=rr_ready(*slot,owner,barsNow,me,gap,foe,chosen,rr_elapsed(),chance33,rateLH);\n      if(slot->bars!=barsNow||prior!=chosen||(chosen>>8)==90){\n       rr_ready_log(owner,slot->bars,barsNow,me,gap,foe,prior,chosen);\n       slot->bars=barsNow;\n      }\n     }\n     repertoire::commit(REX_LOAD_U32(owner+16),REX_LOAD_U32(0x8271fd0c),chosen);\n     if(old!=chosen) REX_STORE_U16(ctx.r3.u32,chosen);\n     if(foe!=0x100 || old!=chosen)rr_state(owner,me,gap,foe,old,chosen);\n     rr_record(\"820A38C0\",owner,ctx.r28.u32,chosen);\n    }\n   }\n  }\n  // addi r1,r1,256\n"
+        ]
+      ]
+    ],
+    [
+      "70778f8c16b14c3374adda1c45df31608222486cfcf9c3a0f1be396b313ef97f",
+      "cd77f3e7fc1cedea692863ed6f8fea5978654db6eb0d30eecf9d315cdcd96f95",
+      [
+        [
+          0,
+          0,
+          "#include \"moveset.h\"\n#include \"randomstart.h\"\ninline unsigned rr_rate(bool lethal,bool hmove){return lethal?85u:hmove?50u:33u;}\ninline unsigned rr_special(unsigned cmd,int bars,unsigned blocked,unsigned roll,unsigned n,unsigned col,const unsigned char* rows,unsigned chance,unsigned rate){\n if(bars<1||blocked||roll>=100||n>64||col>=3||cmd>=0x5a00||!cmd)return cmd;\n unsigned total=0;\n for(unsigned i=0;i<n;i++){\n  auto p=rows+i*6;\n  if(p[0]==90&&p[2+col]<=100)total+=p[2+col];\n }\n if(!total||total>100||chance>=rate)return cmd;\n unsigned pick=(roll*71+9)%total;\n for(unsigned i=0;i<n;i++){\n  auto p=rows+i*6;\n  if(p[0]!=90||p[2+col]>100)continue;\n  if(pick<p[2+col])return 0x5a00|p[1];\n  pick-=p[2+col];\n }\n return cmd;\n}\n"
+        ],
+        [
+          1,
+          0,
+          "#include \"rr_grapple.h\"\n\nstruct RRReady {\n unsigned actor=0; long long last=-5000; int bars=-1;\n};\ninline unsigned rr_ready(RRReady& s,unsigned actor,int bars,unsigned me,unsigned gap,unsigned foe,unsigned cmd,long long now,unsigned chance,unsigned rate){\n if(s.actor!=actor)s=RRReady{actor};\n if(bars<1||bars>10||me!=0x103||(gap>>8)!=3||((foe>>8)!=1&&foe!=0x800))return cmd;\n if((cmd>>8)==90){s.last=now;return cmd;}\n if(cmd>=0x5a00||now-s.last<1600)return cmd;\n s.last=now;\n return chance<rate?0x5a01:cmd;\n}\n"
+        ],
+        [
+          2,
+          0,
+          "static thread_local RRReady rr_ready_slots[16]{};\nstatic void rr_ready_log(unsigned actor,int prev,int bars,unsigned me,unsigned gap,unsigned foe,unsigned prior,unsigned cmd){\n static auto* f=std::fopen(\"../../logs/special_ready.tsv\",\"w\");\n if(f){std::fprintf(f,\"%lld\\t%x\\t%d\\t%d\\t%04x\\t%04x\\t%04x\\t%04x\\t%04x\\n\",rr_elapsed(),actor,prev,bars,me,gap,foe,prior,cmd);std::fflush(f);}\n}\n"
+        ],
+        [
+          2082,
+          0,
+          "DECLARE_REX_FUNC(sub_821AA0B8);\n"
+        ],
+        [
+          2083,
+          0,
+          " static thread_local unsigned seed33=0x6a09e667u;\n seed33^=seed33<<13;seed33^=seed33>>17;seed33^=seed33<<5;\n const unsigned chance33=seed33%100u;\n"
+        ],
+        [
+          2103,
+          1,
+          "\tunsigned rateLH=33;\n if(ctx.r25.u32){\n  const unsigned fighterLH=REX_LOAD_U32(ctx.r25.u32+16);\n  if(fighterLH && fighterLH<0xffff0000u && int(REX_LOAD_U32(fighterLH+748))>0 && REX_LOAD_U32(fighterLH+1112)){\n   auto probe=ctx;\n   probe.r3.u64=fighterLH;\n   sub_821AB2D8(probe,base);\n   const bool hmove=probe.r3.u32!=0;\n   auto check=ctx;\n   check.r3.u64=fighterLH;\n   sub_821AA0B8(check,base);\n   const bool lethal=check.r3.u32!=0;\n   rateLH=rr_rate(lethal,hmove);\n  }\n }\n // mr r26,r21\n"
+        ],
+        [
+          2737,
+          0,
+          "\tctx.r28.u64 = rrstart::choose(ctx.r28.u32,REX_LOAD_U32(0x8271fd0cu),19);\n"
+        ],
+        [
+          2902,
+          1,
+          "\t{\n   const unsigned owner=ctx.r25.u32;\n   if(owner && ctx.r3.u32){\n    const unsigned state=REX_LOAD_U32(owner+20);\n    if(state && state<0xffff0000u){\n     const unsigned at=state+34876;\n     const unsigned me=REX_LOAD_U16(at+2), gap=REX_LOAD_U16(at+4), foe=REX_LOAD_U16(at+6);\n     unsigned old=REX_LOAD_U16(ctx.r3.u32), chosen=(old>>8)==90?old:rr_follow(me,gap,foe,old,ctx.r28.u32);\n     if(true) chosen=rr_rebound(me,gap,foe,chosen,ctx.r28.u32);\n     chosen=rr_stall(owner,me,gap,foe,chosen,rr_elapsed());\n     const unsigned fighterNow=REX_LOAD_U32(owner+16);\n     if(fighterNow && fighterNow<0xffff0000u){\n      const int barsNow=(int)REX_LOAD_U32(fighterNow+748);\n      auto& slots=rr_ready_slots;\n      RRReady* slot=&slots[0];\n      for(auto& x:slots){if(x.actor==owner){slot=&x;break;}if(!x.actor||x.last<slot->last)slot=&x;}\n      const unsigned prior=chosen;\n      if(rateLH==85&&chance33<85&&chosen&&chosen<0x5a00&&barsNow>=1&&me==0x103&&(gap>>8)==3) chosen=0x5a01;\n      else chosen=rr_ready(*slot,owner,barsNow,me,gap,foe,chosen,rr_elapsed(),chance33,rateLH);\n      if(slot->bars!=barsNow||prior!=chosen||(chosen>>8)==90){\n       rr_ready_log(owner,slot->bars,barsNow,me,gap,foe,prior,chosen);\n       slot->bars=barsNow;\n      }\n     }\n     repertoire::commit(REX_LOAD_U32(owner+16),REX_LOAD_U32(0x8271fd0c),chosen);\n     if(old!=chosen) REX_STORE_U16(ctx.r3.u32,chosen);\n     if(foe!=0x100 || old!=chosen)rr_state(owner,me,gap,foe,old,chosen);\n     rr_record(\"820A38C0\",owner,ctx.r28.u32,chosen);\n    }\n   }\n  }\n  // addi r1,r1,256\n"
+        ],
+        [
+          2918,
+          1,
+          "\t\n\t{\n unsigned n=ctx.r30.u32,col=ctx.r3.u32+3u,owner=ctx.r25.u32;\n if(n&&n<=64&&col<3&&ctx.r8.u32<n*6&&ctx.r4.u32<0xffffffffu-n*6){\n  unsigned state=REX_LOAD_U32(owner+20);\n  if(state&&state<0xffff0000u){\n   unsigned at=state+34876;\n   unsigned char rows[384];\n   for(unsigned j=0;j<n*6;j++)rows[j]=REX_LOAD_U8(ctx.r4.u32+j);\n   unsigned old=ctx.r7.u16;\n   const unsigned fighter=REX_LOAD_U32(owner+16);\n   const int bars=(int)REX_LOAD_U32(fighter+748);\n   unsigned promoted=rr_special(old,bars,ctx.r27.u32,ctx.r28.u32,n,col,rows,chance33,rateLH);\n   if(bars>=1){\n    unsigned weight=0;\n    for(unsigned k=0;k<n;k++)if(rows[6*k]==90)weight+=rows[6*k+2+col];\n    if(weight){\n     static auto* trace=std::fopen(\"../../logs/special_lh.tsv\",\"w\");\n     if(trace){std::fprintf(trace,\"%lld\\t%x\\t%d\\t%u\\t%u\\t%04x\\t%04x\\t%u\\n\",rr_elapsed(),owner,bars,ctx.r27.u32,weight,old,promoted,rateLH);std::fflush(trace);}\n    }\n   }\n   if(promoted!=old)rr_record(\"special_boost\",owner,bars,promoted);\n   if(promoted!=old)ctx.r7.u64=promoted;\n   else    ctx.r7.u64=rr_grapple(owner,old,REX_LOAD_U16(at+2),REX_LOAD_U16(at+4),REX_LOAD_U16(at+6),ctx.r28.u32,n,col,rows,rr_elapsed());\n   if(promoted==old)ctx.r7.u64=repertoire::pick(fighter,REX_LOAD_U32(0x8271fd0c),ctx.r7.u32,n,col,rows,false);\n   if(promoted==old&&ctx.r7.u32!=old)rr_record(\"before_grapple\",owner,ctx.r28.u32,old);\n  }\n }\n }\n // sth r7,0(r6)\n"
+        ],
+        [
+          2924,
+          1,
+          "\t{\n   const unsigned owner=ctx.r25.u32;\n   if(owner && ctx.r3.u32){\n    const unsigned state=REX_LOAD_U32(owner+20);\n    if(state && state<0xffff0000u){\n     const unsigned at=state+34876;\n     const unsigned me=REX_LOAD_U16(at+2), gap=REX_LOAD_U16(at+4), foe=REX_LOAD_U16(at+6);\n     unsigned old=REX_LOAD_U16(ctx.r3.u32), chosen=(old>>8)==90?old:rr_follow(me,gap,foe,old,ctx.r28.u32);\n     if(old!=0) chosen=rr_rebound(me,gap,foe,chosen,ctx.r28.u32);\n     chosen=rr_stall(owner,me,gap,foe,chosen,rr_elapsed());\n     const unsigned fighterNow=REX_LOAD_U32(owner+16);\n     if(fighterNow && fighterNow<0xffff0000u){\n      const int barsNow=(int)REX_LOAD_U32(fighterNow+748);\n      auto& slots=rr_ready_slots;\n      RRReady* slot=&slots[0];\n      for(auto& x:slots){if(x.actor==owner){slot=&x;break;}if(!x.actor||x.last<slot->last)slot=&x;}\n      const unsigned prior=chosen;\n      if(rateLH==85&&chance33<85&&chosen&&chosen<0x5a00&&barsNow>=1&&me==0x103&&(gap>>8)==3) chosen=0x5a01;\n      else chosen=rr_ready(*slot,owner,barsNow,me,gap,foe,chosen,rr_elapsed(),chance33,rateLH);\n      if(slot->bars!=barsNow||prior!=chosen||(chosen>>8)==90){\n       rr_ready_log(owner,slot->bars,barsNow,me,gap,foe,prior,chosen);\n       slot->bars=barsNow;\n      }\n     }\n     repertoire::commit(REX_LOAD_U32(owner+16),REX_LOAD_U32(0x8271fd0c),chosen);\n     if(old!=chosen) REX_STORE_U16(ctx.r3.u32,chosen);\n     if(foe!=0x100 || old!=chosen)rr_state(owner,me,gap,foe,old,chosen);\n     rr_record(\"820A38C0\",owner,ctx.r28.u32,chosen);\n    }\n   }\n  }\n  // addi r1,r1,256\n"
+        ]
+      ]
+    ]
+  ],
+  "generated/default/rrxx_recomp.21.cpp": [
+    [
+      "ca20eab3e35d7e7cb5081faf4488122936e866094261a63102a47fb6dd7772e9",
+      "b4983c6fbfa2ca12b0c90d17bfd3c5a7ba1289bcd9909bdedc6eaac9738bf0e8",
+      [
+        [
+          0,
+          0,
+          "#include \"strictedge.h\"\n"
+        ],
+        [
+          14290,
+          1,
+          "loc_821C04DC:{\n unsigned holder=ctx.r31.u32;\n unsigned state=(REX_LOAD_U32(holder+408)>>19)&7;\n unsigned target=REX_LOAD_U32(holder+76); if(state==2 && target && !isHMove(REX_LOAD_U32(holder+184),REX_LOAD_U32(target+976)) && rrsubmission::pin(REX_LOAD_U32(holder+76),REX_LOAD_U32(0x8271fd0c),REX_LOAD_U32(holder+184),state))goto loc_821C0508;\n }\n"
+        ]
+      ]
+    ]
+  ],
+  "generated/default/rrxx_recomp.22.cpp": [
+    [
+      "07e856cedf36bc2239423d989b194d655c1920b5582a46ee18518998518d12d3",
+      "41c1a57c65b9cd7958e499c5122f930a8bd6578503eb58b3e381912dac92a3ae",
+      [
+        [
+          0,
+          0,
+          "#include \"moveset.h\"\n#include \"randomstart.h\"\n"
+        ],
+        [
+          1,
+          0,
+          "#include \"rr_grapple.h\"\n"
+        ],
+        [
+          2077,
+          0,
+          "\tctx.r3.u64 = rrstart::choose(ctx.r3.u32,REX_LOAD_U32(0x8271fd0cu),22);\n"
+        ],
+        [
+          2218,
+          0,
+          "\t{\n unsigned n=ctx.r6.u32;\n if(n>=2 && n<=64 && ctx.r9.u32<n*6 && ctx.r31.u32<0xffffffffu-n*6){\n unsigned char rows[384];\n for(unsigned j=0;j<n*6;j++)rows[j]=REX_LOAD_U8(ctx.r31.u32+j);\n unsigned before=ctx.r8.u32;\n ctx.r8.u64=repertoire::pick(REX_LOAD_U32(ctx.r27.u32+16),REX_LOAD_U32(0x8271fd0c),before,n,ctx.r28.u32,rows,true);\n if(ctx.r8.u32!=before)rr_record(\"replaced\",ctx.r27.u32,ctx.r3.u32,before);\n }\n }\n rr_record(\"820A3EC8\",ctx.r27.u32,ctx.r3.u32,ctx.r8.u32);\n"
+        ]
+      ]
+    ]
+  ],
+  "generated/default/rrxx_recomp.29.cpp": [
+    [
+      "91a0cec159177ed655d870f158cef7364078843e5d6290a59fa73fbb6653d6da",
+      "5f742f4496ca9fba91c8b7491fa44c23ff705805ef173ba3491719c18d089a9d",
+      [
+        [
+          0,
+          0,
+          "#include \"strictedge.h\"\n"
+        ],
+        [
+          11165,
+          1,
+          "\tsub_82252320(ctx, base);{\n unsigned obj=ctx.r29.u32;\n unsigned target=REX_LOAD_U32(ctx.r28.u32+76);\n unsigned move=REX_LOAD_U32(ctx.r28.u32+184);\n if(target && isHMove(move,REX_LOAD_U32(target+976))){\n   static auto fp=fopen(\"../../logs/hfree.tsv\",\"w\");\n   if(fp && ctx.r3.u32){fprintf(fp,\"%u %u %u\\n\",REX_LOAD_U32(0x8271fd0c),move,REX_LOAD_U32(obj+136));fflush(fp);}\n }else if(rrsubmission::filter(REX_LOAD_U32(ctx.r28.u32+76),REX_LOAD_U32(0x8271fd0c),REX_LOAD_U32(obj+148),std::bit_cast<float>((unsigned)REX_LOAD_U32(obj+144)),REX_LOAD_U32(obj+136),ctx.r3.u32!=0))ctx.r3.u64=0;\n }\n"
+        ]
+      ]
+    ]
+  ],
+  "generated/default/rrxx_recomp.33.cpp": [
+    [
+      "9b052648baea0f7398cc23e1e89842dba93cfe32940af3d003b0b1a214b38ec1",
+      "c46343fac087f9f8a3031ee4f96cf55312c789e86275dbae28de6f039bda6abf",
+      [
+        [
+          0,
+          0,
+          "#include \"rr_damage.h\"\n"
+        ],
+        [
+          11869,
+          0,
+          " {\n  const unsigned target=ctx.r20.u32,src=ctx.r26.u32;\n  const unsigned id=REX_LOAD_U16(ctx.r19.u32);\n  const unsigned kind=(REX_LOAD_U32(ctx.r19.u32)>>12)&15;\n  const unsigned motion=src?REX_LOAD_U32(src+184):0;\n  const unsigned packedH=REX_LOAD_U32(ctx.r19.u32+8)&0x003f0000u;\n  const unsigned key=(!packedH||rr_legacy(id))?rr_resolve(id,motion,kind):0xffffffffu;\n  const int damage=ctx.r11.s32;\n  PPCRegister before{},cap{},after{};\n  before.u32=REX_LOAD_U32(target+972);\n  cap.u32=REX_LOAD_U32(0x82000000u+4148);\n  after.f32=rr_damage_gain(before.f32,cap.f32,damage,key,src&&src!=target,rr_hit_on());\n  if(after.f32>before.f32){\n   REX_STORE_U32(target+972,after.u32);\n   if(after.f32>=cap.f32)REX_STORE_U32(target+980,1);\n  }\n  static auto* log=std::fopen(\"../../logs/hmove_allhits.tsv\",\"w\");\n  static unsigned count=0;\n  if(log&&count++<10000){\n   PPCRegister readback{};readback.u32=REX_LOAD_U32(target+972);\n   std::fprintf(log,\"%u\\t%u\\t%u\\t%d\\t%u\\t%.5f\\t%.5f\\t%.5f\\n\",id,motion,kind,damage,key,before.f32,readback.f32,cap.f32);std::fflush(log);\n  }\n }\n\n"
+        ]
+      ]
+    ]
+  ],
+  "generated/default/rrxx_recomp.37.cpp": [
+    [
+      "534efba5e336d8c7d96c5463d66574b6e0174b780ac9cd0c5593c85b71181760",
+      "a6c1e134c39272b43246254eafa792f6cd0345b9d8589852d32bae08bc374835",
+      [
+        [
+          0,
+          0,
+          "#include \"rr_damage.h\"\n"
+        ],
+        [
+          11180,
+          0,
+          " if(ctx.r5.u32 && ctx.r3.u32!=ctx.r5.u32 && rr_legacy(REX_LOAD_U16(ctx.r5.u32+1056)) && rr_hit_on())ctx.r4.u64=0;\n\n"
+        ]
+      ]
+    ]
+  ],
+  "generated/default/rrxx_recomp.38.cpp": [
+    [
+      "c325dddf80d60f202cc1ef00fb51c5f114f2b4faa3913e717b0ee297d2c14649",
+      "57af36480ca44c94c146d6b45894c5f239dab608acc81016501064f06c81b9fd",
+      [
+        [
+          0,
+          0,
+          "#include \"moveset.h\"\n#include \"viewlock.h\"\n#include \"strictedge.h\"\n"
+        ],
+        [
+          1858,
+          1,
+          "\tREX_FUNC_PROLOGUE();{\n unsigned st=ctx.r3.u32;\n if(st&&REX_LOAD_U32(st+16)){\n   unsigned a=REX_LOAD_U32(st+16),b=REX_LOAD_U32(a+76);\n   auto pos=[&](unsigned addr){return std::bit_cast<float>((unsigned)REX_LOAD_U32(addr));};\n   viewlock::heartbeat(REX_LOAD_U32(0x8271fd0c));repertoire::observe(a,REX_LOAD_U32(0x8271fd0c),REX_LOAD_U32(a+184),REX_LOAD_U32(a+192));edge::track(REX_LOAD_U32(0x8271fd0c),a,REX_LOAD_U32(a+184),pos(a+240),pos(a+248),b?pos(b+240):0,b?pos(b+248):0);\n }\n if(st)rrsubmission::mark(REX_LOAD_U32(st+16),REX_LOAD_U32(st+532),REX_LOAD_U32(0x8271fd0c));\n }\n"
+        ]
+      ]
+    ]
+  ],
+  "generated/default/rrxx_recomp.43.cpp": [
+    [
+      "34edbeabf602909f80cc66195c8e0fe960535d72aaf89ba5ad1f2cc7552aec8e",
+      "24428ef1e3c2d6bcfabeae2b25773582cf6296e006b140daecf233af2ff21653",
+      [
+        [
+          9313,
+          1,
+          "\tctx.r3.u64 = 2;\n"
+        ]
+      ]
+    ]
+  ],
+  "generated/default/rrxx_recomp.44.cpp": [
+    [
+      "c8baca2645d82d0c5215d8ad86427b6a22627c1987e1242bfcf7e66b599deff3",
+      "6c581d68474c4fd49e26e4905c789bed8a1b929f1780c988749d301ab69b5b8d",
+      [
+        [
+          238,
+          1,
+          "\tctx.r3.u64 = 2;\n"
+        ]
+      ]
+    ]
+  ],
+  "generated/default/rrxx_recomp.47.cpp": [
+    [
+      "b8a258a6bf366f164f7c68c0b56d3eec40988a8835c7f55937c0e233fb061cfa",
+      "544af3c7c5bb9c3ed8f7f87b32ecc67b157784b099df15346f1c814f9c535636",
+      [
+        [
+          0,
+          0,
+          "#include \"strictedge.h\"\n"
+        ],
+        [
+          8574,
+          0,
+          "#include <cstdio>\n#include \"rope_material.h\"\n#include \"corner.h\"\n#include <windows.h>\n#include \"ropelevel.h\"\nDECLARE_REX_FUNC(sub_82154848);\nDECLARE_REX_FUNC(sub_821E1D30);\nDECLARE_REX_FUNC(sub_82155378);\n"
+        ],
+        [
+          8576,
+          0,
+          " int rope=0; const bool fading=edge::active(REX_LOAD_U32(0x8271fd0c));\n auto rrFloat=[&](unsigned p){PPCRegister t{};t.u32=REX_LOAD_U32(p);return t.f32;};\n\n"
+        ],
+        [
+          8731,
+          0,
+          " {\n unsigned o=ctx.r28.u32;\n\n unsigned parts=REX_LOAD_U32(o+260);\n if((parts==1||parts==2)&&!ctx.r24.u32){\n  unsigned mesh=REX_LOAD_U32(REX_LOAD_U32(ctx.r1.u32+144)+20);\n  unsigned bone=REX_LOAD_U32(o+176);\n  unsigned sys=REX_LOAD_U32(0x82a81318u),cam=sys?REX_LOAD_U32(sys+208):0;\n  if(mesh&&bone&&cam){\n   unsigned v=REX_LOAD_U32(mesh),strips=REX_LOAD_U32(mesh+4),joints=REX_LOAD_U32(mesh+8);\n   bool post=parts==1&&joints==1&&((v==224&&strips==44)||(v==104&&strips==8));\n   bool pad=parts==2&&v==178&&strips==25&&joints==3;\n   bool bolt=parts==1&&v==444&&strips==96&&joints==2&&REX_LOAD_U32(o+264)&&REX_LOAD_U16(REX_LOAD_U32(o+264))==743;\n   if(post||pad||bolt){\n    float cx=rrFloat(cam+464),cz=rrFloat(cam+472);\n    float x=rrFloat(bone+176),z=rrFloat(bone+184);\n    bool hide=(pad||bolt)&&nearCorner(x,z,cx,cz);\n    if(post){\n      using SetPosts=void(*)(unsigned);\n      static auto setPosts=(SetPosts)GetProcAddress(GetModuleHandleW(L\"rexgpu-xenos.dll\"),\"SetFrontPosts\");\n      unsigned mask=0;\n      for(int i=0;i<4;i++)if(nearCorner(i&2?-31:31,i&1?-31:31,cx,cz))mask|=1u<<i;\n      if(setPosts)setPosts(mask|(fading?16u:0u));\n      hide=mask==15;\n    }\n    static auto fp=fopen(\"../../logs/fastener.tsv\",\"w\"); static unsigned hits=0;\n    if(fp&&(hits++<64||hits%307==0)){\n     fprintf(fp,\"%x %u %.1f %.1f %d\",o,v,cx,cz,int(hide));\n     for(unsigned n=0;n<(pad?5:3);n++){\n      auto p=bone+64*n+48;fprintf(fp,\" | %.2f %.2f %.2f\",rrFloat(p),rrFloat(p+4),rrFloat(p+8));\n     }\n     fprintf(fp,\"\\n\");fflush(fp);\n    }\n    if(hide&&fading){rope=3;}else if(hide){\n      // Keep skipping through all submeshes of this instance, including the cover fastener.\n      rope=2;\n      goto loc_821662C8;\n    }\n   }\n  }\n }\n if(!ctx.r24.u32&&REX_LOAD_U32(o+260)==2){\n  unsigned idx=REX_LOAD_U32(o+264),bones=REX_LOAD_U32(o+176);\n  if(idx&&bones&&REX_LOAD_U16(idx)==417&&REX_LOAD_U16(idx+2)==109){\n   unsigned mat=REX_LOAD_U32(REX_LOAD_U32(ctx.r1.u32+144)+20);\n   unsigned sys=REX_LOAD_U32(0x82a81318u),cam=sys?REX_LOAD_U32(sys+208):0;\n   if(cam&&mat&&REX_LOAD_U32(mat)==261&&REX_LOAD_U32(mat+4)==38&&REX_LOAD_U32(mat+8)==20){\n    float x=0,y=0,z=0;\n    for(unsigned n=2;n<27;n++){\n     unsigned p=bones+n*64+48;\n     x+=rrFloat(p);y+=rrFloat(p+4);z+=rrFloat(p+8);\n    }\n    float cx=rrFloat(cam+464),cz=rrFloat(cam+472);\n    rope=ropeLevel(x/25,z/25,y/25,cx,cz);if(fading&&rope)rope=1;\n    static auto* log=fopen(\"../../logs/ropes.tsv\",\"w\");\n    static unsigned count=0;\n    if(log&&((count++<120)||(count%601==0))){\n     fprintf(log,\"%x %.2f %.2f %.2f %.2f %.2f %d\\n\",o,x/25,y/25,z/25,cx,cz,rope);fflush(log);\n    }\n   }\n  }\n }\n if(rope==2){\n  if(ctx.r24.u32==1 && REX_LOAD_U16(REX_LOAD_U32(o+264))==426){\n    static auto out=fopen(\"../../logs/fastener_skip.tsv\",\"w\");\n    static unsigned events=0;\n    if(out&&(events++<48||events%600==0)){\n      unsigned p=REX_LOAD_U32(o+176)+176;\n      fprintf(out,\"%x %u %.1f %.1f %.1f\\n\",o,REX_LOAD_U16(REX_LOAD_U32(o+264)+2),rrFloat(p),rrFloat(p+4),rrFloat(p+8));fflush(out);\n    }\n  }\n  goto loc_821662C8;\n }\n }\n\n"
+        ],
+        [
+          9173,
+          1,
+          "\t{\n unsigned data=ctx.r5.u32;\n unsigned tmp=ctx.r1.u32+192, saved[4],n=0,offset=0;\n if(rope==1||rope==3){\n  unsigned a=REX_LOAD_U32(data-20),b=REX_LOAD_U32(data-16);\n  if(a==0x675f6634&&b==0x4d617444)n=4;\n  if(a==0x675f6648&&b==0x4452416c){n=1;offset=4;}\n  static FILE* trace=fopen(\"../../logs/rope_material.tsv\",\"w\");\n  static unsigned calls=0;\n  if(trace&&calls++<128){\n   fprintf(trace,\"%08x%08x %u %u %08x\\n\",a,b,ctx.r6.u32,n,n?frontMaterial[offset+n-1]:0);\n   fflush(trace);\n  }\n }\n for(unsigned k=0;k<n;k++){\n  saved[k]=REX_LOAD_U32(tmp+4*k);\n  REX_STORE_U32(tmp+4*k,(offset+k==3||offset+k==4)?0x3e4ccdf1u:(rope==3?REX_LOAD_U32(data+4*k):frontMaterial[offset+k]));\n }\n if(n)ctx.r5.u64=tmp;\n sub_821642E0(ctx, base);\n for(unsigned k=0;k<n;k++){REX_STORE_U32(tmp+4*k,saved[k]);}\n }\n"
+        ],
+        [
+          9386,
+          1,
+          "\t{\n unsigned device=REX_LOAD_U32(0x827218c0u);\n if((rope==1||rope==3)&&device){\n  auto state=[&](bool mode,unsigned v){\n    auto c=ctx;c.r3.u64=device;c.r4.u64=v;\n    if(mode)sub_82155378(c,base);else sub_82154848(c,base);\n  };\n  unsigned b=REX_LOAD_U32(device+8),m=REX_LOAD_U32(device+12);\n  state(false,1);state(true,0);\n  sub_82161F10(ctx,base);\n  state(true,m);state(false,b);\n }else sub_82161F10(ctx,base);\n }\n"
+        ]
+      ]
+    ]
+  ],
+  "generated/default/rrxx_recomp.49.cpp": [
+    [
+      "19fa593a7eb866913b56b61f41d56479e0f9b3e04763cac0cabf172a58d90a38",
+      "e843f5ef64cc70e2703e77a124f0c28dea5992e248b2f0716e02d3e1b687a5b4",
+      [
+        [
+          0,
+          0,
+          "#include <cstdio>\n"
+        ],
+        [
+          2826,
+          0,
+          "DECLARE_REX_FUNC(sub_821AA0B8);\n"
+        ],
+        [
+          2904,
+          1,
+          "\t{\n   auto probe=ctx;\n   sub_821AA0B8(probe,base);\n   if(probe.r3.u32){\n     static auto fp=fopen(\"../../logs/lethal_priority.tsv\",\"w\");\n     if(fp){fprintf(fp,\"%u %x\\n\",REX_LOAD_U32(0x8271fd0c),ctx.r3.u32);fflush(fp);}\n     ctx.r3.u64=ctx.r29.u64;\n     goto loc_820CCA4C;\n   }\n  }\n  sub_821AB2D8(ctx, base);\n"
+        ]
+      ]
+    ]
+  ],
+  "generated/default/rrxx_recomp.5.cpp": [
+    [
+      "8486255e96ab9d95e36fc6446558590b75e10b3bb01ff4e38264a9efa5d7fc37",
+      "2684e76f76a9b5fe48ed56b60b5fa702e99309be288bd6bd9732a82595d595c3",
+      [
+        [
+          1,
+          1,
+          "#include \"f6cam.h\"\n"
+        ],
+        [
+          8945,
+          1,
+          "\t{\n const unsigned obj=ctx.r4.u32;\n rc::apply(obj,[&](unsigned off){PPCRegister v{};v.u32=REX_LOAD_U32(obj+off);return v.f32;},\n [&](unsigned off,float x){PPCRegister v{};v.f32=x;REX_STORE_U32(obj+off,v.u32);});\n }\n // addi r5,r4,240\n"
+        ],
+        [
+          10141,
+          13,
+          "\tsub_820951A8(ctx, base);\n"
+        ],
+        [
+          10246,
+          13,
+          "\tsub_820951A8(ctx, base);\n"
+        ],
+        [
+          10409,
+          13,
+          "\tsub_820951A8(ctx, base);\n"
+        ],
+        [
+          19513,
+          0,
+          " if(watchkeys::photo.load()){\n   if(watchkeys::request.exchange(false)){\n     REX_STORE_U32(0x8271fc48u,0);\n     watchkeys::photo.store(false);\n   }else{\n     ctx.r3.u64=1;return;\n   }\n }\n \n"
+        ],
+        [
+          20495,
+          0,
+          " {\n  if(watchkeys::request.exchange(false)){\n   bool on=!watchkeys::photo.load();\n   if(!on||!REX_LOAD_U32(0x8271fc48u)){\n    watchkeys::photo.store(on);\n    REX_STORE_U32(0x8271fc48u,on?1:0);\n    static auto f=fopen(\"../../logs/photo.tsv\",\"w\");\n    if(f){fprintf(f,\"%llu photo=%d\\n\",GetTickCount64(),on);fflush(f);}\n   }\n  }\n  if(watchkeys::photo.load())goto loc_822A7744;\n }\n"
+        ]
+      ]
+    ],
+    [
+      "1449c9c15c2271322895fe178b9e4c3a4d589c8295b7a27d7f6d2b965e884b72",
+      "2684e76f76a9b5fe48ed56b60b5fa702e99309be288bd6bd9732a82595d595c3",
+      [
+        [
+          1,
+          0,
+          "#include \"f6cam.h\"\n"
+        ],
+        [
+          8944,
+          1,
+          "\t{\n const unsigned obj=ctx.r4.u32;\n rc::apply(obj,[&](unsigned off){PPCRegister v{};v.u32=REX_LOAD_U32(obj+off);return v.f32;},\n [&](unsigned off,float x){PPCRegister v{};v.f32=x;REX_STORE_U32(obj+off,v.u32);});\n }\n // addi r5,r4,240\n"
+        ],
+        [
+          19476,
+          0,
+          " if(watchkeys::photo.load()){\n   if(watchkeys::request.exchange(false)){\n     REX_STORE_U32(0x8271fc48u,0);\n     watchkeys::photo.store(false);\n   }else{\n     ctx.r3.u64=1;return;\n   }\n }\n \n"
+        ],
+        [
+          20458,
+          0,
+          " {\n  if(watchkeys::request.exchange(false)){\n   bool on=!watchkeys::photo.load();\n   if(!on||!REX_LOAD_U32(0x8271fc48u)){\n    watchkeys::photo.store(on);\n    REX_STORE_U32(0x8271fc48u,on?1:0);\n    static auto f=fopen(\"../../logs/photo.tsv\",\"w\");\n    if(f){fprintf(f,\"%llu photo=%d\\n\",GetTickCount64(),on);fflush(f);}\n   }\n  }\n  if(watchkeys::photo.load())goto loc_822A7744;\n }\n"
+        ]
+      ]
+    ]
+  ],
+  "generated/default/rrxx_recomp.55.cpp": [
+    [
+      "a7d06c9694ca37bf34b0bd267629c6475ef3eeef34c3bc35574d5bda98ec8fb1",
+      "8bc60f2c52388378074981603081a5a0b5082ebb1c3bbaad996c26ed3fde9c29",
+      [
+        [
+          0,
+          0,
+          "#include \"moveset.h\"\n#include \"randomstart.h\"\n"
+        ],
+        [
+          1,
+          0,
+          "#include \"rr_grapple.h\"\n"
+        ],
+        [
+          2167,
+          0,
+          "\tctx.r3.u64 = rrstart::choose(ctx.r3.u32,REX_LOAD_U32(0x8271fd0cu),55);\n"
+        ],
+        [
+          2308,
+          0,
+          "\t{\n unsigned n=ctx.r6.u32;\n if(n>=2 && n<=64 && ctx.r9.u32<n*6 && ctx.r31.u32<0xffffffffu-n*6){\n unsigned char rows[384];\n for(unsigned j=0;j<n*6;j++)rows[j]=REX_LOAD_U8(ctx.r31.u32+j);\n unsigned before=ctx.r8.u32;\n ctx.r8.u64=repertoire::pick(REX_LOAD_U32(ctx.r26.u32+16),REX_LOAD_U32(0x8271fd0c),before,n,ctx.r30.u32,rows,true);\n if(ctx.r8.u32!=before)rr_record(\"replaced\",ctx.r26.u32,ctx.r3.u32,before);\n }\n }\n rr_record(\"820A40F8\",ctx.r26.u32,ctx.r3.u32,ctx.r8.u32);\n"
+        ]
+      ]
+    ]
+  ],
+  "generated/default/rrxx_recomp.62.cpp": [
+    [
+      "9d87cf6ec513d2b8414a0de3b6332e22ece49654f7096d1312a8dd93e262077a",
+      "bbc876d3493314e322f79a2302405ae87e242b99930b3e0f6f3536388c8ffe7e",
+      [
+        [
+          0,
+          0,
+          "#include \"photokeys.h\"\n#include \"rrpad9.h\"\n"
+        ],
+        [
+          20918,
+          1,
+          "\tconst unsigned port=ctx.r3.u32,addr=ctx.r5.u32;\n __imp__XamInputGetState(ctx, base);\n if(addr && !ctx.r3.u32 && (port==0 || (port&255)==255)){\n  unsigned buttons=REX_LOAD_U16(addr+4);\n  auto axis=[&](unsigned off){return static_cast<int16_t>(REX_LOAD_U16(addr+off));};\n  bool paused=REX_LOAD_U32(0x8271fc48u)!=0&&!watchkeys::photo.load();\n  watchkeys::poll(addr,buttons,paused);\n  REX_STORE_U16(addr+4,buttons);\n  if(!paused&&rrpad::sample(buttons,axis(8),axis(10),axis(12),axis(14))){\n   REX_STORE_U16(addr+4,buttons&0xfffc);\n   REX_STORE_U32(addr+8,0);\n   REX_STORE_U32(addr+12,0);\n  }\n }\n"
+        ]
+      ]
+    ]
+  ],
+  "third_party/rexglue-sdk/src/graphics/d3d12/command_processor.cpp": [
+    [
+      "eaffa4c94f7bbc708c54cd758115458ee5619e60dfb0faac553f664da4f8caa0",
+      "a7e501b899209abd0a7cf716deb05fabf6c37b17c98fd28b24844552d738ea64",
+      [
+        [
+          12,
+          0,
+          "#include <atomic>\nstatic std::atomic<unsigned> frontPosts{};\nstatic std::atomic<bool> hideMatchHud{false};\nextern \"C\" __declspec(dllexport) void ToggleMatchHud(unsigned hide){hideMatchHud.store(hide!=0);}\nextern \"C\" __declspec(dllexport) void SetFrontPosts(unsigned mask){frontPosts.store(mask);}\n"
+        ],
+        [
+          2314,
+          0,
+          "\n  static thread_local unsigned replayMask=0;\n  const unsigned edgeFlags=replayMask?replayMask:frontPosts.load();\n  const bool replay=replayMask!=0;\n  bool partial=false;\n  auto &rf=*register_file_;\n  struct Restore {\n    RegisterFile& r; unsigned b,red,green,blue,alpha; bool active=false;\n    ~Restore(){ if(active){\n      r[XE_GPU_REG_RB_BLENDCONTROL0]=b;\n      r[XE_GPU_REG_RB_BLEND_RED]=red;\n      r[XE_GPU_REG_RB_BLEND_GREEN]=green;\n      r[XE_GPU_REG_RB_BLEND_BLUE]=blue;\n      r[XE_GPU_REG_RB_BLEND_ALPHA]=alpha;\n    }}\n  } restore{rf,regs[XE_GPU_REG_RB_BLENDCONTROL0],regs[XE_GPU_REG_RB_BLEND_RED],regs[XE_GPU_REG_RB_BLEND_GREEN],regs[XE_GPU_REG_RB_BLEND_BLUE],regs[XE_GPU_REG_RB_BLEND_ALPHA]};\n  for(unsigned i=XE_GPU_REG_SHADER_CONSTANT_000_X+1024;i<=XE_GPU_REG_SHADER_CONSTANT_511_W;i++){\n    if(regs[i]!=0x3e4ccdf1u)continue;\n    static auto log=std::fopen(\"../../logs/skyframe_blend.txt\",\"w\");\n    static unsigned n=0;\n    if(log&&n++<200){std::fprintf(log,\"%u %u %x\\n\",index_count,i,restore.b);std::fflush(log);}\n    if(index_count==417||index_count==109||((edgeFlags&16)&&(index_count==426||index_count==107||index_count==95||index_count==98||index_count==743))){\n      restore.active=true;\n      rf[XE_GPU_REG_RB_BLENDCONTROL0]=(restore.b&0xffff0000u)|0xd0cu;\n      rf[XE_GPU_REG_RB_BLEND_RED]=rf[XE_GPU_REG_RB_BLEND_GREEN]=rf[XE_GPU_REG_RB_BLEND_BLUE]=rf[XE_GPU_REG_RB_BLEND_ALPHA]=0x3e4ccccd;\n    }\n    break;\n  }\n  if(replay){\n    restore.active=true;\n    rf[XE_GPU_REG_RB_BLENDCONTROL0]=(restore.b&0xffff0000u)|0xd0cu;\n    rf[XE_GPU_REG_RB_BLEND_RED]=rf[XE_GPU_REG_RB_BLEND_GREEN]=rf[XE_GPU_REG_RB_BLEND_BLUE]=rf[XE_GPU_REG_RB_BLEND_ALPHA]=0x3e4ccccd;\n  }\n\n  struct DepthRestore {\n    RegisterFile& r; unsigned saved; bool change;\n    ~DepthRestore(){if(change)r[XE_GPU_REG_RB_DEPTHCONTROL]=saved;}\n  } depthRestore{rf,regs[XE_GPU_REG_RB_DEPTHCONTROL],restore.active&&(edgeFlags&16)!=0};\n  if(depthRestore.change)rf[XE_GPU_REG_RB_DEPTHCONTROL]=depthRestore.saved&~4u;\n"
+        ],
+        [
+          2324,
+          0,
+          "  // The match HUD begins with the clock surround and may extend past the portraits.\n  // Read the game's 1280x720 sprite vertices before resolution scaling.\n  if(hideMatchHud.load() && index_count==4 && unsigned(primitive_type)==13 &&\n     vertex_shader->ucode_data_hash()==0x4260e486de39ba45ULL){\n    auto f=regs.GetVertexFetch(95);\n    unsigned pos=f.address<<2;\n    if(pos && pos<=0x20000000u-80 && f.size==20){\n      auto bytes=memory_->TranslatePhysical(pos);\n      auto coord=[&](unsigned k){\n        uint32_t a;float v;std::memcpy(&a,bytes+4*k,4);a=_byteswap_ulong(a);std::memcpy(&v,&a,4);return v;\n      };\n      float x=coord(0),y=coord(1),x2=coord(10),y2=coord(11);\n      static thread_local uint64_t hudFrame=~uint64_t(0);\n      if((x==552&&y==0&&x2==730&&y2==72)||(x==65&&y==42&&x2==582&&y2==72))\n        hudFrame=frame_current_;\n      if(hudFrame==frame_current_){\n        bool main=y<91 && y2<=103 && y>=-80;\n        float mid=(x+x2)*0.5f;\n        bool side=(mid<550.f||mid>730.f)&&y>=-80.f&&y<171.f&&y2>=-80.f&&y2<=190.f;\n        if(main||side){\n          if(!main){\n            static auto trace=std::fopen(\"../../logs/cue_hide.tsv\",\"w\");\n            static unsigned count=0;\n            if(trace&&count++<4096){\n              std::fprintf(trace,\"%llu %x %.1f %.1f %.1f %.1f\\n\",(unsigned long long)frame_current_,unsigned(regs.GetTextureFetch(0).base_address),x,y,x2,y2);\n              std::fflush(trace);\n            }\n          }\n          return true;\n        }\n      }\n    }\n  }\n\n"
+        ],
+        [
+          2777,
+          0,
+          "    bool splitPosts=false;\n    if(index_count==467 && primitive_processing_result.host_draw_vertex_count==467){\n      const unsigned mask=edgeFlags&15;\n      const auto *p=memory_->TranslatePhysical(primitive_processing_result.guest_index_base);\n      if(p){\n        unsigned groups=0,start=0,which[44]{},first[44]{},size[44]{};\n        for(unsigned j=0;j<=467&&groups<44;j++){\n          if(j<467&&(p[2*j]!=255||p[2*j+1]!=255))continue;\n          if(j<start+3)break;\n          unsigned id=p[2*start]?p[2*start]:p[2*start+1];\n          if(id>=224)break;\n          which[groups]=id/56;\n          first[groups]=start;size[groups++]=j-start;start=j+1;\n        }\n        static auto fp=std::fopen(\"../../logs/posts.tsv\",\"w\");\n        static unsigned hits=0;\n        if(fp&&(hits++<20||hits%120==0)){\n          std::fprintf(fp,\"mask=%x groups=%u start=%u first=%02x%02x\\n\",mask,groups,start,p[0],p[1]);std::fflush(fp);\n        }\n        if(mask&&groups==44&&start==468&&size[0]==26&&size[43]==3){\n          splitPosts=true;partial=true;\n          for(unsigned j=0;j<groups;j++)if(bool(mask&(1u<<which[j]))==replay)\n            deferred_command_list_.D3DDrawIndexedInstanced(size[j],1,first[j],0,0);\n        }\n      }\n    }\n    if(index_count==119 && primitive_processing_result.host_draw_vertex_count==119){\n      const auto *q=memory_->TranslatePhysical(primitive_processing_result.guest_index_base);\n      const unsigned mask=edgeFlags&15;\n      const unsigned corner[4]={3,1,0,2};\n      bool ok=q!=nullptr;\n      for(unsigned j=0;ok&&j<8;j++){\n        unsigned first=j<4?26*j:104+4*(j-4), count=j<4?25:3;\n        for(unsigned k=first;k<first+count;k++)\n          if((q[2*k]|q[2*k+1])/26!=(j%4)||(q[2*k]&&q[2*k+1]))ok=false;\n        if(j<7&&(q[2*(first+count)]!=255||q[2*(first+count)+1]!=255))ok=false;\n      }\n      if(ok&&mask){\n        splitPosts=true;partial=true;\n        for(unsigned j=0;j<8;j++)if(bool(mask&(1u<<corner[j%4]))==replay)\n          deferred_command_list_.D3DDrawIndexedInstanced(j<4?25:3,1,j<4?26*j:104+4*(j-4),0,0);\n        static auto logsky=std::fopen(\"../../logs/skypost.tsv\",\"w\");\n        static unsigned draws=0;\n        if(logsky&&draws++%120==0){std::fprintf(logsky,\"%u %x\\n\",draws,mask);std::fflush(logsky);}\n      }\n    }\n\n    if(index_count==5804 && primitive_processing_result.host_draw_vertex_count==5804){\n      static constexpr unsigned pieces[][5]={{544,550,2,4223,4227},{551,557,2,4233,4237},{558,564,2,4243,4247},{565,571,2,4253,4257},{572,578,0,4263,4267},{579,585,0,4273,4277},{586,592,0,4283,4287},{593,599,0,4293,4297},{600,606,1,4303,4307},{607,613,1,4313,4317},{614,620,1,4323,4327},{621,627,1,4333,4337},{628,634,3,4343,4347},{635,641,3,4353,4357},{642,648,3,4363,4367},{649,655,3,4373,4377}};\n      auto q=memory_->TranslatePhysical(primitive_processing_result.guest_index_base);\n      unsigned mask=edgeFlags&15;\n      auto word=[&](unsigned a){return (q[2*a]<<8)|q[2*a+1];};\n      bool ok=q!=nullptr;\n      if(ok)for(auto &r:pieces){\n        if(word(r[0])!=r[3]||word(r[1]-1)!=r[4]||(r[0]&&word(r[0]-1)!=65535)||(r[1]<5804&&word(r[1])!=65535)){ok=false;break;}\n      }\n      if(ok&&mask){\n        splitPosts=true;partial=true;\n        unsigned next=0;\n        for(auto &r:pieces)if(mask&(1u<<r[2])){\n          if(replay)deferred_command_list_.D3DDrawIndexedInstanced(r[1]-r[0],1,r[0],0,0);else if(r[0]>next+1)deferred_command_list_.D3DDrawIndexedInstanced(r[0]-next-1,1,next,0,0);\n          next=r[1]+1;\n        }\n        if(!replay&&next<5804)deferred_command_list_.D3DDrawIndexedInstanced(5804-next,1,next,0,0);\n      }\n      static auto trace=std::fopen(\"../../logs/skyframe0.tsv\",\"w\");\n      static unsigned seq=0;\n      if(trace&&q&&seq++%100==0){std::fprintf(trace,\"%u %x %d %x %x\\n\",seq,mask,ok,word(0),word(pieces[0][0]));std::fflush(trace);}\n    }\n\n    if(index_count==431 && primitive_processing_result.host_draw_vertex_count==431){\n      static constexpr unsigned pieces[][5]={{0,6,2,5,9},{7,13,2,27,31},{14,20,2,49,53},{21,27,2,71,75},{28,34,0,93,97},{35,41,0,115,119},{42,48,0,137,141},{49,55,0,159,163},{56,62,1,181,185},{63,69,1,203,207},{70,76,1,225,229},{77,83,1,247,251},{84,90,3,269,273},{91,97,3,291,295},{98,104,3,313,317},{105,111,3,335,339},{117,121,2,11,13},{122,126,2,15,17},{137,141,2,33,35},{142,146,2,37,39},{157,161,2,55,57},{162,166,2,59,61},{177,181,2,77,79},{182,186,2,81,83},{197,201,0,99,101},{202,206,0,103,105},{217,221,0,121,123},{222,226,0,125,127},{237,241,0,143,145},{242,246,0,147,149},{257,261,0,165,167},{262,266,0,169,171},{277,281,1,187,189},{282,286,1,191,193},{297,301,1,209,211},{302,306,1,213,215},{317,321,1,231,233},{322,326,1,235,237},{337,341,1,253,255},{342,346,1,257,259},{357,361,3,275,277},{362,366,3,279,281},{377,381,3,297,299},{382,386,3,301,303},{397,401,3,319,321},{402,406,3,323,325},{417,421,3,341,343},{422,426,3,345,347}};\n      auto q=memory_->TranslatePhysical(primitive_processing_result.guest_index_base);\n      unsigned mask=edgeFlags&15;\n      auto word=[&](unsigned a){return (q[2*a]<<8)|q[2*a+1];};\n      bool ok=q!=nullptr;\n      if(ok)for(auto &r:pieces){\n        if(word(r[0])!=r[3]||word(r[1]-1)!=r[4]||(r[0]&&word(r[0]-1)!=65535)||(r[1]<431&&word(r[1])!=65535)){ok=false;break;}\n      }\n      if(ok&&mask){\n        splitPosts=true;partial=true;\n        unsigned next=0;\n        for(auto &r:pieces)if(mask&(1u<<r[2])){\n          if(replay)deferred_command_list_.D3DDrawIndexedInstanced(r[1]-r[0],1,r[0],0,0);else if(r[0]>next+1)deferred_command_list_.D3DDrawIndexedInstanced(r[0]-next-1,1,next,0,0);\n          next=r[1]+1;\n        }\n        if(!replay&&next<431)deferred_command_list_.D3DDrawIndexedInstanced(431-next,1,next,0,0);\n      }\n      static auto trace=std::fopen(\"../../logs/skyframe1.tsv\",\"w\");\n      static unsigned seq=0;\n      if(trace&&q&&seq++%100==0){std::fprintf(trace,\"%u %x %d %x %x\\n\",seq,mask,ok,word(0),word(pieces[0][0]));std::fflush(trace);}\n    }\n\n    if(index_count==1250 && primitive_processing_result.host_draw_vertex_count==1250){\n      static constexpr unsigned pieces[][5]={{99,125,3,459,460},{126,152,3,467,471},{153,179,3,496,497},{180,206,3,504,508},{207,233,1,540,542},{234,260,1,559,557},{261,287,1,568,570},{288,314,1,596,594},{315,341,1,605,607},{342,368,0,657,658},{369,395,0,665,669},{396,422,0,694,695},{423,449,0,702,706},{450,476,2,738,740},{477,503,2,757,755},{504,530,2,766,768},{531,557,2,794,792},{558,584,2,803,805},{689,714,3,440,443},{715,740,0,638,641},{1027,1032,3,485,490},{1033,1038,3,471,492},{1039,1044,3,492,484},{1045,1050,1,585,593},{1051,1056,1,571,589},{1057,1062,1,592,571},{1063,1068,0,683,688},{1069,1074,0,669,690},{1075,1080,0,690,682},{1081,1086,2,783,791},{1087,1092,2,769,787},{1093,1098,2,790,769},{1139,1143,3,490,471},{1144,1148,1,585,589},{1149,1153,0,688,669},{1154,1158,2,783,787},{1227,1230,3,440,439},{1231,1234,3,484,487},{1235,1238,1,593,586},{1239,1242,0,638,637},{1243,1246,0,682,685},{1247,1250,2,791,784}};\n      auto q=memory_->TranslatePhysical(primitive_processing_result.guest_index_base);\n      unsigned mask=edgeFlags&15;\n      auto word=[&](unsigned a){return (q[2*a]<<8)|q[2*a+1];};\n      bool ok=q!=nullptr;\n      if(ok)for(auto &r:pieces){\n        if(word(r[0])!=r[3]||word(r[1]-1)!=r[4]||(r[0]&&word(r[0]-1)!=65535)||(r[1]<1250&&word(r[1])!=65535)){ok=false;break;}\n      }\n      if(ok&&mask){\n        splitPosts=true;partial=true;\n        unsigned next=0;\n        for(auto &r:pieces)if(mask&(1u<<r[2])){\n          if(replay)deferred_command_list_.D3DDrawIndexedInstanced(r[1]-r[0],1,r[0],0,0);else if(r[0]>next+1)deferred_command_list_.D3DDrawIndexedInstanced(r[0]-next-1,1,next,0,0);\n          next=r[1]+1;\n        }\n        if(!replay&&next<1250)deferred_command_list_.D3DDrawIndexedInstanced(1250-next,1,next,0,0);\n      }\n      static auto trace=std::fopen(\"../../logs/skyframe2.tsv\",\"w\");\n      static unsigned seq=0;\n      if(trace&&q&&seq++%100==0){std::fprintf(trace,\"%u %x %d %x %x\\n\",seq,mask,ok,word(0),word(pieces[0][0]));std::fflush(trace);}\n    }\n    if(!splitPosts&&!replay)\n"
+        ],
+        [
+          2817,
+          0,
+          "\n  if(partial&&!replay&&(edgeFlags&16)&&!memexport_used){\n    replayMask=edgeFlags;\n    bool result=IssueDraw(primitive_type,index_count,index_buffer_info,major_mode_explicit);\n    replayMask=0;\n    static auto fp=std::fopen(\"../../logs/edgefix_gpu.tsv\",\"w\");\n    static unsigned count=0;\n    if(fp&&count++%40==0){std::fprintf(fp,\"%u %x %d\\n\",index_count,edgeFlags,result);std::fflush(fp);}\n    return result;\n  }\n"
+        ]
+      ]
+    ]
+  ],
+  "third_party/rexglue-sdk/src/filesystem/virtual_file_system.cpp": [
+    [
+      "461fd8f5d9b0077847ac477a6f106556bae4c4af0a3c7f70c4467946966a2d51",
+      "ede42758e598034c47fdf1b61572d98a357cd3ca3eaba8b5c274d48a6f7a6909",
+      [
+        [
+          0,
+          0,
+          "#include <mutex>\n"
+        ],
+        [
+          212,
+          0,
+          "  const bool pac=path.size()>15 &&\n     rex::string::utf8_equal_case(path.substr(0,11),\"CACHE:\\\\PAC\\\\\") &&\n     rex::string::utf8_equal_case(path.substr(path.size()-4),\".PAC\");\n  static std::recursive_mutex pac_mutex;\n  std::unique_lock<std::recursive_mutex> pac_guard(pac_mutex,std::defer_lock);\n  if(pac){\n    pac_guard.lock();\n    REXFS_WARN(\"RRXX PAC open {} mode={} access={:08X} dir={} file={}\",path,(int)creation_disposition,desired_access,is_directory,is_non_directory);\n    is_directory=false;\n    is_non_directory=true;\n  }\n  if (!is_directory && creation_disposition==FileDisposition::kOpen &&\n      !(desired_access & (FileAccess::kFileWriteData | FileAccess::kFileAppendData))) {\n    const char* source=nullptr;\n    if(rex::string::utf8_equal_case(path,\"CACHE:\\\\PAC\\\\AI.PAC\"))source=\"game:\\\\pac\\\\ai.pac\";\n    if(rex::string::utf8_equal_case(path,\"CACHE:\\\\PAC\\\\MENU_TEX_JPN.PAC\"))source=\"game:\\\\pac\\\\menu_tex_jpn.pac\";\n    if(source){\n      auto result=OpenFile(nullptr,source,creation_disposition,desired_access,false,true,out_file,out_action);\n      REXFS_WARN(\"RRXX direct PAC read {} -> {} status {:08X}\",path,source,(uint32_t)result);\n      if(XSUCCEEDED(result))return result;\n    }\n  }\n"
+        ],
+        [
+          231,
+          0,
+          "  if (entry && pac) {\n    auto* host=dynamic_cast<HostPathEntry*>(entry);\n    std::error_code ec;\n    if(host && std::filesystem::is_regular_file(host->host_path(),ec)){\n      host->SetAttributes(kFileAttributeNormal);\n      host->update();\n    }else if(host && !ec && !std::filesystem::exists(host->host_path(),ec) && !ec &&\n             (creation_disposition==FileDisposition::kOverwriteIf || creation_disposition==FileDisposition::kOpenIf)){\n      host->SetAttributes(kFileAttributeNormal);\n      if(!host->Truncate())return X_STATUS_ACCESS_DENIED;\n    }\n  }\n"
+        ],
+        [
+          233,
+          1,
+          "      auto* host = dynamic_cast<HostPathEntry*>(entry);\n      std::error_code ec;\n      if (!host || !path.starts_with(\"CACHE:\\\\PAC\\\\\") || !path.ends_with(\".PAC\") ||\n          !std::filesystem::is_regular_file(host->host_path(), ec) ||\n          !host->SetAttributes(kFileAttributeNormal)) {\n        return X_STATUS_FILE_IS_A_DIRECTORY;\n      }\n      host->update();\n      REXFS_WARN(\"RRXX restored PAC file attributes: {}\", path);\n"
+        ],
+        [
+          310,
+          1,
+          "        if(pac) {\n          if(!entry->Truncate())return X_STATUS_ACCESS_DENIED;\n          REXFS_WARN(\"RRXX PAC refreshed in place {}\",path);\n        } else if (entry->Delete()) {\n"
+        ]
+      ]
+    ]
+  ]
+}
