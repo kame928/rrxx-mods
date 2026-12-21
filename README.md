@@ -34,7 +34,7 @@ A mod that lets you move the camera freely during a match.
 | Move / rotate | Left stick / right stick |
 
 A beep sounds at 1040 Hz when turning on and 520 Hz when turning off.
-Launch it with `tools/RRXX-JP-Camera.cmd`
+Launch it with `mods/japanese/RRXX-JP-Camera.cmd`
 (the current launcher references fixed `C:\rrxx\...` paths,
 so edit it to match your environment).
 
